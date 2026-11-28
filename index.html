@@ -122,6 +122,26 @@
 
     </div>
 
+    <!-- IMAGE LIGHTBOX -->
+    <div id="lightbox" class="hidden fixed inset-0 z-[60] bg-white/75 backdrop-blur-md items-center justify-center" role="dialog" aria-modal="true" aria-label="Image viewer">
+        <button type="button" onclick="closeLightbox()"
+            class="fixed right-6 top-6 z-10 w-10 h-10 flex items-center justify-center text-zinc-900 text-2xl font-light hover:text-zinc-500 transition-colors"
+            aria-label="Close image viewer">&times;</button>
+
+        <button type="button" onclick="navigateLightbox(-1)"
+            class="fixed left-4 md:left-8 top-1/2 -translate-y-1/2 z-10 w-10 h-10 flex items-center justify-center rounded-full bg-white/90 text-zinc-900 text-xl hover:bg-white transition-colors"
+            aria-label="Previous image">&#8592;</button>
+
+        <img id="lightbox-image" src="" alt=""
+            class="max-w-[calc(100vw-6rem)] max-h-[calc(100vh-8rem)] w-auto h-auto object-contain select-none" />
+
+        <button type="button" onclick="navigateLightbox(1)"
+            class="fixed right-4 md:right-8 top-1/2 -translate-y-1/2 z-10 w-10 h-10 flex items-center justify-center rounded-full bg-white/90 text-zinc-900 text-xl hover:bg-white transition-colors"
+            aria-label="Next image">&#8594;</button>
+
+        <div id="lightbox-caption" class="fixed bottom-6 left-1/2 -translate-x-1/2 text-[10px] tracking-mega text-zinc-500 whitespace-nowrap"></div>
+    </div>
+
     <!-- JAVASCRIPT LOGIC -->
     <script>
         // PORTFOLIO DATA
@@ -371,7 +391,8 @@
                   <img 
                     src="${getImagePath(currentProjectKey, group, imgSrc)}" 
                     alt="${group.captionTitle} - Photo ${imgIdx + 1}" 
-                    class="h-full w-auto object-cover block transition-opacity duration-300 hover:opacity-95"
+                    class="h-full w-auto object-cover block cursor-pointer"
+                    onclick="openLightbox('${currentProjectKey}', '${group.id}', ${imgIdx})"
                     onerror="this.onerror=null; this.src='${group.fallbackUrl}';"
                     loading="lazy"
                   />
@@ -436,6 +457,55 @@
             if (typeof image === 'string') return image;
             return `images/${projectKey}/${group.id}/${image}.webp`;
         }
+
+        let lightboxImages = [];
+        let lightboxIndex = 0;
+
+        function openLightbox(projectKey, groupId, imageIndex) {
+            const project = portfolioData[projectKey];
+            const group = project.groups.find(item => item.id === groupId);
+            if (!group) return;
+
+            lightboxImages = group.images.map(image => getImagePath(projectKey, group, image));
+            lightboxIndex = imageIndex;
+
+            const lightbox = document.getElementById('lightbox');
+            lightbox.classList.remove('hidden');
+            lightbox.classList.add('flex');
+            document.body.style.overflow = 'hidden';
+            updateLightbox();
+        }
+
+        function updateLightbox() {
+            if (!lightboxImages.length) return;
+
+            const lightboxImage = document.getElementById('lightbox-image');
+            lightboxImage.src = lightboxImages[lightboxIndex];
+
+            document.getElementById('lightbox-caption').textContent =
+                `${lightboxIndex + 1} / ${lightboxImages.length}`;
+        }
+
+        function navigateLightbox(direction) {
+            if (!lightboxImages.length) return;
+            lightboxIndex = (lightboxIndex + direction + lightboxImages.length) % lightboxImages.length;
+            updateLightbox();
+        }
+
+        function closeLightbox() {
+            const lightbox = document.getElementById('lightbox');
+            lightbox.classList.add('hidden');
+            lightbox.classList.remove('flex');
+            document.body.style.overflow = '';
+        }
+
+        document.addEventListener('keydown', event => {
+            if (document.getElementById('lightbox').classList.contains('hidden')) return;
+
+            if (event.key === 'Escape') closeLightbox();
+            if (event.key === 'ArrowLeft') navigateLightbox(-1);
+            if (event.key === 'ArrowRight') navigateLightbox(1);
+        });
 
         // INITIALIZE PAGE
         window.addEventListener('DOMContentLoaded', () => {
