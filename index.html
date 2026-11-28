@@ -434,8 +434,7 @@
 
         function getImagePath(projectKey, group, image) {
             if (typeof image === 'string') return image;
-            const extension = group.extensionOverrides?.[image] ?? group.extension;
-            return `images/${projectKey}/${group.id}/${image}.${extension}`;
+            return `images/${projectKey}/${group.id}/${image}.webp`;
         }
 
         // INITIALIZE PAGE
